@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mine World Legends</title>
+<style>
+  /* ===== CSS VARIABLES & RESET ===== */
+  :root {
+    --bg-deep: #0a0812;
+    --bg-dark: #120f1e;
+    --bg-card: #1a1628;
+    --bg-panel: #221d35;
+    --accent: #f0a500;
+    --accent2: #e05c00;
+    --rare: #7b4dff;
+    --epic: #ff4dca;
+    --legendary: #ff9500;
+    --common: #888;
+    --uncommon: #2ecc71;
+    --text: #f0eaff;
+    --text-dim: #8b80a8;
+    --border: #2e2748;
+    --hp-color: #2ecc71;
+    --xp-color: #7b4dff;
+    --coal: #555;
+    --iron: #aaa;
+    --gold: #f0a500;
+    --diamond: #00e5ff;
+    --ruby: #ff3366;
+    --emerald: #00ff88;
+    --void: #b04dff;
+    --r: 8px;
+    --r-lg: 14px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg-deep);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ===== LAYOUT ===== */
+  #app {
+    display: grid;
+    grid-template-columns: 220px 1fr 240px;
+    grid-template-rows: 56px 1fr 90px;
+    height: 100vh;
+    gap: 0;
+  }
+
+  /* ===== HEADER ===== */
+  #header {
+    grid-column: 1 / -1;
+    background: var(--bg-dark);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 16px;
+    position: relative;
+  }
+  #logo {
+    font-size: 18px;
+    font-weight: 800;
+    background: linear-gradient(90deg, var(--accent), var(--epic));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+  .stat-bar-group { display:flex; flex-direction:column; gap:3px; min-width:160px; }
+  .stat-label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing:.5px; }
+  .bar-outer { height:10px; background:#1a1628; border-radius:5px; overflow:hidden; border:1px solid var(--border); }
+  .bar-inner { height:100%; border-radius:5px; transition: width .3s; }
+  .bar-hp .bar-inner { background: linear-gradient(90deg, #1a7a3f, #2ecc71); }
+  .bar-xp .bar-inner { background: linear-gradient(90deg, #3a1a8a, #7b4dff); }
+  #coins-display {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .coin-icon { font-size:22px; }
+  #zone-badge {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  #player-level-badge {
+    background: linear-gradient(135deg, #2a1f50, #3d2d80);
+    border: 1px solid var(--rare);
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--rare);
+  }
+
+  /* ===== LEFT PANEL - STATS & PICKAXE ===== */
+  #left-panel {
+    background: var(--bg-dark);
+    border-right: 1px solid var(--border);
+    padding: 12px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .panel-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .pickaxe-display {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 12px;
+    text-align: center;
+  }
+  .pickaxe-icon { font-size: 42px; margin-bottom: 6px; display:block; }
+  .pickaxe-name { font-size: 14px; font-weight: 700; color: var(--accent); }
+  .pickaxe-tier { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    font-size: 13px;
+    border-bottom: 1px solid rgba(255,255,255,.04);
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-name { color: var(--text-dim); }
+  .stat-val { font-weight: 700; color: var(--text); }
+  .stat-val.gold { color: var(--accent); }
+  .stat-val.purple { color: var(--rare); }
+  .stat-val.cyan { color: var(--diamond); }
+
+  /* ===== UPGRADE BUTTONS ===== */
+  .upgrade-btn {
+    width: 100%;
+    padding: 8px 10px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    color: var(--text);
+    cursor: pointer;
+    font-size: 12px;
+    text-align: left;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: all .15s;
+    gap: 6px;
+  }
+  .upgrade-btn:hover { background: #2a2444; border-color: var(--accent); }
+  .upgrade-btn.can-afford { border-color: var(--accent); }
+  .upgrade-btn.can-afford:hover { background: #2a1f0a; }
+  .upgrade-btn .u-name { font-weight: 600; font-size:12px; }
+  .upgrade-btn .u-cost { color: var(--accent); font-weight: 700; font-size:12px; white-space:nowrap; }
+  .upgrade-btn .u-level { color: var(--text-dim); font-size:10px; }
+
+  /* ===== MAIN GAME AREA ===== */
+  #game-area {
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 60%, #1a1030 0%, #0a0812 100%);
+  }
+  #mine-canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+  }
+  /* Floating damage numbers */
+  .dmg-float {
+    position: absolute;
+    font-weight: 800;
+    pointer-events: none;
+    animation: floatUp 1s ease-out forwards;
+    text-shadow: 0 0 10px currentColor;
+    z-index: 100;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    50% { opacity: 1; transform: translateY(-30px) scale(1.2); }
+    100% { opacity: 0; transform: translateY(-60px) scale(.8); }
+  }
+  /* Crack effect overlay */
+  .crack-overlay {
+    position: absolute;
+    pointer-events: none;
+    z-index: 50;
+    border-radius: 50%;
+    animation: crackFade .4s ease-out forwards;
+  }
+  @keyframes crackFade {
+    from { opacity: .8; transform: scale(1); }
+    to { opacity: 0; transform: scale(1.5); }
+  }
+
+  /* ===== RIGHT PANEL - INVENTORY ===== */
+  #right-panel {
+    background: var(--bg-dark);
+    border-left: 1px solid var(--border);
+    padding: 12px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .inv-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .inv-slot {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .15s;
+    min-height: 64px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+  .inv-slot:hover { border-color: var(--accent); background: var(--bg-panel); }
+  .inv-slot .mat-icon { font-size: 24px; }
+  .inv-slot .mat-count { font-size: 13px; font-weight: 700; }
+  .inv-slot .mat-name { font-size: 10px; color: var(--text-dim); }
+  .inv-slot.rarity-common { border-color: #444; }
+  .inv-slot.rarity-uncommon { border-color: var(--uncommon); box-shadow: 0 0 6px rgba(46,204,113,.2); }
+  .inv-slot.rarity-rare { border-color: #4d9dff; box-shadow: 0 0 6px rgba(77,157,255,.2); }
+  .inv-slot.rarity-epic { border-color: var(--epic); box-shadow: 0 0 8px rgba(255,77,202,.25); }
+  .inv-slot.rarity-legendary { border-color: var(--legendary); box-shadow: 0 0 10px rgba(255,149,0,.3); animation: legendPulse 2s infinite; }
+  @keyframes legendPulse {
+    0%,100% { box-shadow: 0 0 8px rgba(255,149,0,.3); }
+    50% { box-shadow: 0 0 20px rgba(255,149,0,.6); }
+  }
+
+  .sell-btn {
+    width: 100%;
+    padding: 10px;
+    background: linear-gradient(135deg, #1a7a3f, #0f5a2a);
+    border: 1px solid #2ecc71;
+    border-radius: var(--r);
+    color: #fff;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .sell-btn:hover { background: linear-gradient(135deg, #2ecc71, #1a7a3f); transform: translateY(-1px); }
+  .sell-btn:active { transform: translateY(0); }
+
+  /* ===== BOTTOM BAR ===== */
+  #bottom-bar {
+    grid-column: 1 / -1;
+    background: var(--bg-dark);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 8px;
+    overflow-x: auto;
+  }
+  .zone-btn {
+    padding: 8px 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    color: var(--text-dim);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .15s;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .zone-btn:hover { border-color: var(--accent); color: var(--text); }
+  .zone-btn.active { background: linear-gradient(135deg, #1a1030, #2a1f50); border-color: var(--rare); color: var(--rare); }
+  .zone-btn.locked { opacity: .4; cursor: not-allowed; }
+  .zone-btn.locked:hover { border-color: var(--border); color: var(--text-dim); }
+  .zone-icon { font-size:16px; }
+
+  /* ===== NOTIFICATIONS ===== */
+  #notif-container {
+    position: fixed;
+    top: 70px;
+    right: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 999;
+    pointer-events: none;
+  }
+  .notif {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    animation: notifIn .3s ease-out, notifOut .3s ease-in 2.7s forwards;
+    max-width: 220px;
+  }
+  @keyframes notifIn { from { opacity:0; transform: translateX(20px); } to { opacity:1; transform:translateX(0); } }
+  @keyframes notifOut { from { opacity:1; } to { opacity:0; transform: translateX(20px); } }
+  .notif.gold { border-color: var(--accent); color: var(--accent); }
+  .notif.level { border-color: var(--rare); color: var(--rare); }
+  .notif.item { border-color: var(--diamond); color: var(--diamond); }
+  .notif.danger { border-color: #e74c3c; color: #e74c3c; }
+
+  /* ===== TUTORIAL OVERLAY ===== */
+  #tutorial {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.85);
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tutorial-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--rare);
+    border-radius: var(--r-lg);
+    padding: 32px 40px;
+    max-width: 480px;
+    text-align: center;
+    box-shadow: 0 0 60px rgba(123,77,255,.3);
+  }
+  .tutorial-card h1 { font-size: 28px; font-weight: 800; margin-bottom: 8px; background: linear-gradient(90deg, var(--accent), var(--epic)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .tutorial-card p { color: var(--text-dim); margin-bottom: 16px; line-height: 1.6; font-size: 14px; }
+  .tutorial-card ul { text-align: left; margin: 16px 0; padding-left: 20px; }
+  .tutorial-card ul li { margin: 6px 0; font-size: 13px; color: var(--text-dim); }
+  .tutorial-card ul li b { color: var(--text); }
+  .tut-btn {
+    padding: 12px 32px;
+    background: linear-gradient(135deg, var(--rare), var(--epic));
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: opacity .15s;
+  }
+  .tut-btn:hover { opacity: .85; }
+
+  /* ===== MONSTER HP BAR ===== */
+  .monster-hp-bar {
+    position: absolute;
+    pointer-events: none;
+    z-index: 60;
+  }
+  .monster-hp-outer {
+    height: 6px;
+    background: rgba(0,0,0,.6);
+    border-radius: 3px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,.1);
+  }
+  .monster-hp-inner {
+    height: 100%;
+    background: linear-gradient(90deg, #e74c3c, #ff6b6b);
+    border-radius: 3px;
+    transition: width .2s;
+  }
+
+  /* ===== QUEST PANEL ===== */
+  .quest-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .quest-title { font-weight: 700; margin-bottom: 3px; color: var(--text); }
+  .quest-desc { color: var(--text-dim); margin-bottom: 5px; font-size: 11px; }
+  .quest-bar { height: 5px; background: #111; border-radius:3px; overflow:hidden; }
+  .quest-fill { height:100%; background: linear-gradient(90deg,var(--rare),var(--epic)); border-radius:3px; transition: width .3s; }
+
+  /* ===== SCROLLBAR ===== */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ===== IDLE BONUS POPUP ===== */
+  .idle-popup {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.8);
+    z-index: 1500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn .3s;
+  }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  .idle-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--accent);
+    border-radius: var(--r-lg);
+    padding: 28px 36px;
+    text-align: center;
+    box-shadow: 0 0 40px rgba(240,165,0,.25);
+    max-width: 320px;
+  }
+  .idle-card h2 { font-size: 20px; color: var(--accent); margin-bottom: 10px; }
+  .idle-card p { color: var(--text-dim); font-size: 14px; margin-bottom: 16px; }
+  .idle-card .idle-amount { font-size: 32px; font-weight: 800; color: var(--accent); margin: 12px 0; }
+  .idle-collect-btn {
+    padding: 10px 28px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<!-- TUTORIAL OVERLAY -->
+<div id="tutorial">
+  <div class="tutorial-card">
+    <div style="font-size:48px;margin-bottom:12px">⛏️</div>
+    <h1>Mine World Legends</h1>
+    <p>¡Bienvenido, minero! Rompe minerales, acumula recursos y hazte leyenda en los rincones más peligrosos del mundo subterráneo.</p>
+    <ul>
+      <li><b>🖱️ Clic en los minerales</b> para minarlos</li>
+      <li><b>💰 Vende</b> tu inventario para ganar monedas</li>
+      <li><b>⬆️ Mejora</b> tu pico con las monedas ganadas</li>
+      <li><b>👾 Derrota monstruos</b> para obtener cofres raros</li>
+      <li><b>🗺️ Desbloquea zonas</b> nuevas conforme avanzas</li>
+    </ul>
+    <p style="font-size:12px;color:#6b5f88">Los críticos hacen el DOBLE de daño. ¡Busca el destello dorado!</p>
+    <button class="tut-btn" onclick="closeTutorial()">¡Comenzar aventura!</button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+
+  <!-- HEADER -->
+  <div id="header">
+    <div id="logo">⛏ MINE WORLD</div>
+    <div id="player-level-badge">Lv. <span id="player-level">1</span></div>
+    <div style="display:flex;gap:12px;flex:1;max-width:400px">
+      <div class="stat-bar-group" style="flex:1">
+        <div class="stat-label">HP <span id="hp-text" style="color:var(--text);font-weight:700">100/100</span></div>
+        <div class="bar-outer bar-hp"><div class="bar-inner" id="hp-bar" style="width:100%"></div></div>
+      </div>
+      <div class="stat-bar-group" style="flex:1">
+        <div class="stat-label">XP <span id="xp-text" style="color:var(--text);font-weight:700">0/100</span></div>
+        <div class="bar-outer bar-xp"><div class="bar-inner" id="xp-bar" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div id="zone-badge">📍 <span id="zone-name">Cueva Inicial</span></div>
+    <div id="coins-display"><span class="coin-icon">🪙</span><span id="coin-count">0</span></div>
+  </div>
+
+  <!-- LEFT PANEL -->
+  <div id="left-panel">
+    <div class="panel-title">Tu Pico</div>
+    <div class="pickaxe-display">
+      <span class="pickaxe-icon" id="pickaxe-icon">⛏️</span>
+      <div class="pickaxe-name" id="pickaxe-name">Pico de Piedra</div>
+      <div class="pickaxe-tier" id="pickaxe-tier">Tier I — Básico</div>
+    </div>
+
+    <div class="panel-title" style="margin-top:4px">Estadísticas</div>
+    <div>
+      <div class="stat-row"><span class="stat-name">⚔️ Daño</span><span class="stat-val" id="stat-damage">8</span></div>
+      <div class="stat-row"><span class="stat-name">⚡ Velocidad</span><span class="stat-val cyan" id="stat-speed">1.0x</span></div>
+      <div class="stat-row"><span class="stat-name">🎯 Crítico</span><span class="stat-val gold" id="stat-crit">10%</span></div>
+      <div class="stat-row"><span class="stat-name">💥 Multi-golpe</span><span class="stat-val purple" id="stat-area">1</span></div>
+      <div class="stat-row"><span class="stat-name">🪙 Monedas</span><span class="stat-val gold" id="stat-coins">0</span></div>
+      <div class="stat-row"><span class="stat-name">💎 Minerales</span><span class="stat-val" id="stat-mined">0</span></div>
+    </div>
+
+    <div class="panel-title">Mejoras</div>
+    <div id="upgrades-list"></div>
+
+    <div class="panel-title" style="margin-top:4px">Misiones</div>
+    <div id="quests-list"></div>
+  </div>
+
+  <!-- GAME CANVAS -->
+  <div id="game-area">
+    <canvas id="mine-canvas"></canvas>
+  </div>
+
+  <!-- RIGHT PANEL - INVENTORY -->
+  <div id="right-panel">
+    <div class="panel-title">Inventario</div>
+    <div class="inv-grid" id="inv-grid"></div>
+    <button class="sell-btn" id="sell-btn" onclick="sellAll()">💰 Vender Todo</button>
+
+    <div class="panel-title" style="margin-top:4px">Zona Actual</div>
+    <div id="zone-info-panel" style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--r);padding:10px;font-size:12px;color:var(--text-dim);line-height:1.6"></div>
+
+    <div class="panel-title" style="margin-top:4px">Logros</div>
+    <div id="achievements-panel"></div>
+  </div>
+
+  <!-- BOTTOM ZONE BAR -->
+  <div id="bottom-bar">
+    <span style="font-size:11px;color:var(--text-dim);white-space:nowrap">🗺️ Zonas:</span>
+    <div id="zone-buttons"></div>
+  </div>
+
+</div>
+
+<!-- NOTIFICATIONS -->
+<div id="notif-container"></div>
+
+<script>
+// ============================================================
+//  MINE WORLD LEGENDS — GAME ENGINE
+//  Modular, scalable architecture with full game systems
+// ============================================================
+
+// ─────────────────────────────────────────────
+// GAME STATE — Single source of truth
+// ─────────────────────────────────────────────
+const STATE = {
+  coins: 0,
+  level: 1,
+  xp: 0,
+  xpToNext: 100,
+  hp: 100,
+  maxHp: 100,
+  totalMined: 0,
+  currentZone: 0,
+  inventory: {},     // { mineralId: count }
+  upgrades: {},      // { upgradeId: level }
+  unlockedZones: [0],
+  achievements: {},  // { achieveId: earned }
+  quests: {},        // quest progress
+  lastSeen: Date.now(),
+  tutorialDone: false,
+};
+
+// ─────────────────────────────────────────────
+// DATA — Minerals, Zones, Upgrades, etc.
+// ─────────────────────────────────────────────
+
+// Each mineral: id, name, emoji, color, rarity, hp, xpGain, baseValue, zone, chance(0-1)
+const MINERALS = [
+  { id:'coal',     name:'Carbón',    emoji:'⬛', color:'#666',    rarity:'common',    hp:30,   xpGain:2,  baseValue:2,  zones:[0,1],     chance:.35 },
+  { id:'iron',     name:'Hierro',    emoji:'⬜', color:'#aaa',    rarity:'common',    hp:50,   xpGain:4,  baseValue:5,  zones:[0,1,2],   chance:.28 },
+  { id:'gold',     name:'Oro',       emoji:'🟡', color:'#f0a500', rarity:'uncommon',  hp:80,   xpGain:8,  baseValue:15, zones:[0,1,2,3], chance:.18 },
+  { id:'diamond',  name:'Diamante',  emoji:'💎', color:'#00e5ff', rarity:'rare',      hp:140,  xpGain:18, baseValue:40, zones:[1,2,3,4], chance:.10 },
+  { id:'ruby',     name:'Rubí',      emoji:'🔴', color:'#ff3366', rarity:'epic',      hp:220,  xpGain:35, baseValue:90, zones:[2,3,4],   chance:.06 },
+  { id:'emerald',  name:'Esmeralda', emoji:'💚', color:'#00ff88', rarity:'epic',      hp:220,  xpGain:35, baseValue:95, zones:[2,3,4],   chance:.05 },
+  { id:'crystal',  name:'Cristal Oscuro',emoji:'🔮',color:'#b04dff',rarity:'legendary',hp:350,xpGain:70,baseValue:250,zones:[3,4],     chance:.025 },
+  { id:'void',     name:'Void Stone', emoji:'⚫', color:'#7700cc', rarity:'legendary', hp:500, xpGain:120,baseValue:500,zones:[4],       chance:.01 },
+];
+
+// Zones: id, name, emoji, desc, reqLevel, unlockCost, bgColor, enemies
+const ZONES = [
+  { id:0, name:'Cueva Inicial', emoji:'🪨', desc:'Zona segura para principiantes. Carbón e hierro abundan aquí.', reqLevel:1,  unlockCost:0,    bg:'#0f0c1a', accent:'#666' },
+  { id:1, name:'Bosque Corrupto', emoji:'🌑', desc:'Vegetación oscura oculta valiosos minerales. Cuidado con los slimes.', reqLevel:5,  unlockCost:500,  bg:'#0a150a', accent:'#2ecc71' },
+  { id:2, name:'Volcán',       emoji:'🌋', desc:'Calor extremo. Rubíes y esmeraldas se forman en la roca ígnea.', reqLevel:15, unlockCost:5000, bg:'#1a0a00', accent:'#e05c00' },
+  { id:3, name:'Reino Helado',  emoji:'❄️', desc:'Tundra de cristal donde yacen gemas de poder desconocido.', reqLevel:30, unlockCost:25000,bg:'#0a1020', accent:'#00e5ff' },
+  { id:4, name:'Dimensión Oscura',emoji:'🌀', desc:'Void Stones de poder inimaginable... y criaturas sin nombre.', reqLevel:50, unlockCost:100000,bg:'#05000f',accent:'#b04dff' },
+];
+
+// Upgrade definitions
+const UPGRADES = [
+  { id:'damage',   name:'⚔️ Daño',       desc:'Más daño por golpe', baseCost:30,   costMult:1.7,  maxLevel:50, apply:(lv)=>{ PLAYER.damage = 8 + lv*5 + Math.floor(lv/5)*10; } },
+  { id:'speed',    name:'⚡ Velocidad',   desc:'Mina más rápido',    baseCost:50,   costMult:1.8,  maxLevel:40, apply:(lv)=>{ PLAYER.speed = Math.min(6, 1 + lv*0.12); } },
+  { id:'crit',     name:'🎯 Crítico',     desc:'% de golpe crítico', baseCost:80,   costMult:1.9,  maxLevel:30, apply:(lv)=>{ PLAYER.critChance = Math.min(.8, .1 + lv*.024); } },
+  { id:'area',     name:'💥 Multi-golpe', desc:'Golpea más minerales',baseCost:200,  costMult:2.2,  maxLevel:10, apply:(lv)=>{ PLAYER.area = 1 + lv; } },
+  { id:'hp',       name:'❤️ HP Máx',      desc:'Más vida máxima',    baseCost:100,  costMult:1.6,  maxLevel:30, apply:(lv)=>{ STATE.maxHp = 100 + lv*30; if(STATE.hp>STATE.maxHp)STATE.hp=STATE.maxHp; } },
+  { id:'luck',     name:'🍀 Suerte',      desc:'Mejores drops',      baseCost:150,  costMult:2.0,  maxLevel:20, apply:(lv)=>{ PLAYER.luck = 1 + lv*0.1; } },
+];
+
+// Quests
+const QUEST_DEFS = [
+  { id:'q_mine10',   title:'Minero Novato',    desc:'Mina 10 minerales',      goal:10,  reward:50,  xpReward:30,  type:'totalMined' },
+  { id:'q_mine100',  title:'Minero Experto',   desc:'Mina 100 minerales',     goal:100, reward:300, xpReward:150, type:'totalMined' },
+  { id:'q_coins500', title:'Rico Incipiente',  desc:'Acumula 500 monedas',    goal:500, reward:0,   xpReward:80,  type:'coinsEarned' },
+  { id:'q_gold10',   title:'Buscador de Oro',  desc:'Mina 10 de Oro',         goal:10,  reward:200, xpReward:100, type:'mineralType', mineralId:'gold' },
+  { id:'q_diamond5', title:'Cazador de Gemas', desc:'Mina 5 Diamantes',       goal:5,   reward:500, xpReward:300, type:'mineralType', mineralId:'diamond' },
+  { id:'q_lv5',      title:'Ascenso',          desc:'Alcanza nivel 5',        goal:5,   reward:400, xpReward:0,   type:'playerLevel' },
+  { id:'q_lv15',     title:'Minero Legendario',desc:'Alcanza nivel 15',       goal:15,  reward:2000,xpReward:0,   type:'playerLevel' },
+];
+
+// Achievements
+const ACHIEVEMENT_DEFS = [
+  { id:'first_mine', name:'¡Primer golpe!',   emoji:'⛏️', desc:'Mina tu primer mineral' },
+  { id:'lv5',        name:'Nivel 5',           emoji:'⭐', desc:'Alcanza nivel 5' },
+  { id:'coins1k',    name:'Mil monedas',       emoji:'💰', desc:'Acumula 1000 monedas' },
+  { id:'diamond',    name:'Diamante hallado',  emoji:'💎', desc:'Encuentra tu primer diamante' },
+  { id:'legendary',  name:'¡LEGENDARIO!',      emoji:'🌟', desc:'Encuentra tu primer mineral legendario' },
+  { id:'lv20',       name:'Veterano',          emoji:'🏆', desc:'Alcanza nivel 20' },
+];
+
+// Monster definitions per zone
+const MONSTERS = {
+  0: [{ name:'Slime',   emoji:'🟢', hp:20,  dmg:8,  xp:15,  coins:8  }],
+  1: [{ name:'Slime Corrupto',emoji:'⚫',hp:55,dmg:15,xp:25,coins:18 },
+      { name:'Esqueleto',emoji:'💀', hp:80,  dmg:20,  xp:35,  coins:25 }],
+  2: [{ name:'Golem de Lava',emoji:'🔥',hp:200,dmg:30,xp:60,coins:60 },
+      { name:'Salamandra', emoji:'🦎',hp:100, dmg:18, xp:45,  coins:45 }],
+  3: [{ name:'Yeti de Cristal',emoji:'🧊',hp:280,dmg:32,xp:100,coins:100}],
+  4: [{ name:'Criatura Oscura',emoji:'👾',hp:450,dmg:55,xp:200,coins:250}],
+};
+
+// Pickaxe tiers (unlocked by level)
+const PICKAXES = [
+  { minLevel:1,  name:'Pico de Piedra',   emoji:'⛏️',  tier:'Básico',      color:'#888' },
+  { minLevel:5,  name:'Pico de Hierro',   emoji:'🔨',  tier:'Novato',      color:'#aaa' },
+  { minLevel:10, name:'Pico de Oro',      emoji:'✨',  tier:'Avanzado',    color:'#f0a500' },
+  { minLevel:20, name:'Pico de Diamante', emoji:'💎',  tier:'Élite',       color:'#00e5ff' },
+  { minLevel:35, name:'Pico Rubí',        emoji:'🔴',  tier:'Maestro',     color:'#ff3366' },
+  { minLevel:50, name:'Pico Void',        emoji:'🌀',  tier:'LEGENDARIO',  color:'#b04dff' },
+];
+
+// ─────────────────────────────────────────────
+// PLAYER — Computed stats
+// ─────────────────────────────────────────────
+const PLAYER = {
+  damage: 8,
+  speed: 1.0,
+  critChance: 0.10,
+  area: 1,
+  luck: 1.0,
+  coinsEarned: 0,
+};
+
+// ─────────────────────────────────────────────
+// CANVAS ENGINE
+// ─────────────────────────────────────────────
+const canvas = document.getElementById('mine-canvas');
+const ctx = canvas.getContext('2d');
+let W = 0, H = 0;
+
+// Active objects in the mine
+let minerals = [];    // { def, x, y, hp, maxHp, r, shakeX, shakeY, alpha, particles }
+let monsters = [];    // { def, x, y, hp, maxHp, r, dir, speed, phase }
+let particles = [];   // visual effect particles
+let autoAttackTimer = 0;
+
+function resizeCanvas() {
+  const area = document.getElementById('game-area');
+  W = canvas.width = area.clientWidth;
+  H = canvas.height = area.clientHeight;
+  spawnMinerals();
+}
+
+// ─────────────────────────────────────────────
+// MINERAL SPAWNER
+// ─────────────────────────────────────────────
+function getZoneMinerals() {
+  return MINERALS.filter(m => m.zones.includes(STATE.currentZone));
+}
+
+function pickMineral() {
+  const zone = STATE.currentZone;
+  const available = MINERALS.filter(m => m.zones.includes(zone));
+  const totalChance = available.reduce((s,m)=>s+m.chance,0);
+  let r = Math.random() * totalChance;
+  for(const m of available) { r -= m.chance; if(r <= 0) return m; }
+  return available[0];
+}
+
+function spawnMinerals() {
+  minerals = [];
+  const count = 12 + Math.floor(Math.random()*6);
+  const padding = 60;
+  for(let i=0;i<count;i++) {
+    const def = pickMineral();
+    const r = 22 + Math.random()*20;
+    minerals.push({
+      def, r,
+      x: padding + Math.random()*(W - padding*2),
+      y: padding + Math.random()*(H - padding*2),
+      hp: def.hp, maxHp: def.hp,
+      shakeX: 0, shakeY: 0, alpha: 1,
+      dying: false,
+    });
+  }
+  spawnMonsters();
+}
+
+function spawnMonsters() {
+  monsters = [];
+  const monDefs = MONSTERS[STATE.currentZone] || MONSTERS[0];
+  const count = 1 + Math.floor(STATE.currentZone * 0.8);
+  for(let i=0;i<Math.min(count, 3);i++) {
+    const def = monDefs[Math.floor(Math.random()*monDefs.length)];
+    monsters.push({
+      def: {...def},
+      hp: def.hp, maxHp: def.hp,
+      x: 100 + Math.random()*(W-200),
+      y: 80 + Math.random()*(H-160),
+      r: 28,
+      dir: Math.random()*Math.PI*2,
+      speed: .4 + Math.random()*.3,
+      phase: 'patrol',
+      shakeX: 0, shakeY: 0,
+    });
+  }
+}
+
+// ─────────────────────────────────────────────
+// PARTICLE SYSTEM
+// ─────────────────────────────────────────────
+function spawnParticles(x, y, color, count=8, isCrit=false) {
+  for(let i=0;i<count;i++) {
+    const angle = Math.random()*Math.PI*2;
+    const speed = isCrit ? (2+Math.random()*5) : (1+Math.random()*3);
+    particles.push({
+      x, y,
+      vx: Math.cos(angle)*speed,
+      vy: Math.sin(angle)*speed - (isCrit?2:1),
+      r: isCrit ? (3+Math.random()*4) : (2+Math.random()*3),
+      color, alpha: 1, life: 1,
+      decay: isCrit ? .03 : .05,
+    });
+  }
+}
+
+// ─────────────────────────────────────────────
+// HIT DETECTION & CLICK
+// ─────────────────────────────────────────────
+canvas.addEventListener('click', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  // Check minerals
+  for(let i=minerals.length-1;i>=0;i--) {
+    const min = minerals[i];
+    if(min.dying) continue;
+    const dx = mx - min.x, dy = my - min.y;
+    if(Math.sqrt(dx*dx+dy*dy) < min.r + 8) {
+      hitMineral(min, i, mx, my);
+      return;
+    }
+  }
+  // Check monsters
+  for(let i=monsters.length-1;i>=0;i--) {
+    const mon = monsters[i];
+    const dx = mx - mon.x, dy = my - mon.y;
+    if(Math.sqrt(dx*dx+dy*dy) < mon.r + 8) {
+      hitMonster(mon, i, mx, my);
+      return;
+    }
+  }
+});
+
+function hitMineral(min, idx, mx, my) {
+  const isCrit = Math.random() < PLAYER.critChance;
+  const dmg = isCrit ? PLAYER.damage * 2 : PLAYER.damage;
+
+  // Multi-hit: also damage nearby minerals
+  if(PLAYER.area > 1) {
+    minerals.forEach((m,i) => {
+      if(i===idx || m.dying) return;
+      const dist = Math.hypot(m.x-min.x, m.y-min.y);
+      if(dist < 120) {
+        m.hp -= Math.floor(dmg * .5);
+        if(m.hp <= 0) destroyMineral(m, i);
+        else { m.shakeX = (Math.random()-.5)*6; m.shakeY = (Math.random()-.5)*6; }
+      }
+    });
+  }
+
+  min.hp -= dmg;
+  min.shakeX = (Math.random()-.5)*10;
+  min.shakeY = (Math.random()-.5)*10;
+  spawnParticles(mx, my, min.def.color, isCrit?14:8, isCrit);
+  spawnDamageNumber(mx, my - min.r, dmg, isCrit, min.def.color);
+
+  if(min.hp <= 0) destroyMineral(min, idx);
+  updateUI();
+}
+
+function destroyMineral(min, idx) {
+  min.dying = true;
+  // Add to inventory
+  const id = min.def.id;
+  STATE.inventory[id] = (STATE.inventory[id] || 0) + 1;
+  STATE.totalMined++;
+
+  // Spawn burst particles
+  spawnParticles(min.x, min.y, min.def.color, 20, true);
+
+  // XP gain
+  gainXP(min.def.xpGain);
+
+  // Check achievements
+  checkAchievements('mine', min.def);
+
+  // Quest progress
+  updateQuestProgress('totalMined', 1);
+  updateQuestProgress('mineralType', 1, min.def.id);
+
+  // Fade out animation
+  setTimeout(() => {
+    minerals.splice(minerals.indexOf(min), 1);
+    if(minerals.length < 4) {
+      // Spawn more minerals
+      for(let i=0;i<4+Math.floor(Math.random()*4);i++) {
+        const def = pickMineral();
+        const r = 22+Math.random()*20;
+        minerals.push({
+          def, r,
+          x: 60+Math.random()*(W-120),
+          y: 60+Math.random()*(H-120),
+          hp:def.hp, maxHp:def.hp,
+          shakeX:0,shakeY:0,alpha:0,dying:false
+        });
+      }
+    }
+  }, 300);
+
+  renderInventory();
+  checkQuests();
+}
+
+function hitMonster(mon, idx, mx, my) {
+  const isCrit = Math.random() < PLAYER.critChance;
+  const dmg = isCrit ? PLAYER.damage * 2 : PLAYER.damage;
+  mon.hp -= dmg;
+  mon.shakeX = (Math.random()-.5)*12;
+  mon.shakeY = (Math.random()-.5)*12;
+  spawnParticles(mx, my, '#e74c3c', isCrit?12:6, isCrit);
+  spawnDamageNumber(mx, my-mon.r, dmg, isCrit, '#ff6b6b');
+
+  if(mon.hp <= 0) killMonster(mon, idx);
+  else {
+    // Monster attacks back after a delay
+    setTimeout(() => {
+      if(mon.hp > 0 && STATE.hp > 0) {
+        const mdmg = mon.def.dmg;
+        STATE.hp = Math.max(0, STATE.hp - mdmg);
+        spawnDamageNumber(W/2, H/2, mdmg, false, '#e74c3c');
+        if(STATE.hp <= 0) playerDied();
+        updateStatusBars();
+      }
+    }, 600);
+  }
+}
+
+function killMonster(mon, idx) {
+  monsters.splice(idx, 1);
+  spawnParticles(mon.x, mon.y, '#e74c3c', 25, true);
+  gainCoins(mon.def.coins);
+  gainXP(mon.def.xp);
+  showNotif(`💀 ${mon.def.name} derrotado! +${mon.def.coins}🪙`, 'gold');
+
+  // Chance to drop rare mineral or chest
+  if(Math.random() < 0.3 * PLAYER.luck) {
+    const zoneMin = MINERALS.filter(m => m.zones.includes(STATE.currentZone) && m.rarity !== 'common');
+    if(zoneMin.length > 0) {
+      const drop = zoneMin[Math.floor(Math.random()*zoneMin.length)];
+      STATE.inventory[drop.id] = (STATE.inventory[drop.id]||0) + 1;
+      showNotif(`🎁 Drop: ${drop.emoji} ${drop.name}!`, 'item');
+      spawnParticles(mon.x, mon.y, drop.color, 15, true);
+      renderInventory();
+    }
+  }
+  updateUI();
+
+  // Respawn monster after delay
+  setTimeout(() => {
+    if(monsters.length < 2) spawnMonsters();
+  }, 10000);
+}
+
+function playerDied() {
+  STATE.hp = Math.floor(STATE.maxHp * 0.3);
+  showNotif('💀 Fuiste derrotado... HP restaurado al 30%', 'danger');
+  updateStatusBars();
+}
+
+// ─────────────────────────────────────────────
+// ECONOMY
+// ─────────────────────────────────────────────
+function gainCoins(amount) {
+  STATE.coins += amount;
+  PLAYER.coinsEarned += amount;
+  updateQuestProgress('coinsEarned', amount);
+  checkAchievements('coins');
+  document.getElementById('coin-count').textContent = formatNum(STATE.coins);
+  document.getElementById('stat-coins').textContent = formatNum(STATE.coins);
+}
+
+function sellAll() {
+  let total = 0;
+  for(const [id, count] of Object.entries(STATE.inventory)) {
+    const def = MINERALS.find(m=>m.id===id);
+    if(def) total += def.baseValue * count;
+  }
+  if(total === 0) { showNotif('¡El inventario está vacío!', 'danger'); return; }
+  STATE.inventory = {};
+  gainCoins(total);
+  showNotif(`💰 Vendiste por ${formatNum(total)} monedas!`, 'gold');
+  renderInventory();
+  renderUpgrades();
+  updateUI();
+}
+
+// ─────────────────────────────────────────────
+// XP & LEVELING
+// ─────────────────────────────────────────────
+function gainXP(amount) {
+  STATE.xp += amount;
+  while(STATE.xp >= STATE.xpToNext) {
+    STATE.xp -= STATE.xpToNext;
+    STATE.level++;
+    STATE.xpToNext = Math.floor(100 * Math.pow(1.3, STATE.level - 1));
+    onLevelUp();
+  }
+  updateStatusBars();
+  updateQuestProgress('playerLevel', STATE.level);
+}
+
+function onLevelUp() {
+  STATE.hp = Math.min(STATE.hp + 30, STATE.maxHp);
+  showNotif(`⭐ ¡Subiste al nivel ${STATE.level}!`, 'level');
+  spawnParticles(W/2, H/2, '#f0a500', 30, true);
+  checkPickaxeUpgrade();
+  checkZoneUnlock();
+  checkAchievements('level');
+  updatePickaxeDisplay();
+  renderZoneButtons();
+  updateUI();
+}
+
+function checkPickaxeUpgrade() {
+  const best = [...PICKAXES].reverse().find(p => STATE.level >= p.minLevel);
+  if(best) {
+    const prev = [...PICKAXES].reverse().find((p,i,arr)=> STATE.level >= p.minLevel && arr[i+1] && STATE.level < arr[i+1].minLevel);
+    // Only notify on new tier
+    const current = getCurrentPickaxe();
+    if(current) {
+      document.getElementById('pickaxe-icon').textContent = current.emoji;
+      document.getElementById('pickaxe-name').textContent = current.name;
+      document.getElementById('pickaxe-tier').textContent = `Tier ${PICKAXES.indexOf(current)+1} — ${current.tier}`;
+    }
+  }
+}
+
+function getCurrentPickaxe() {
+  return [...PICKAXES].reverse().find(p => STATE.level >= p.minLevel) || PICKAXES[0];
+}
+
+function updatePickaxeDisplay() {
+  const p = getCurrentPickaxe();
+  document.getElementById('pickaxe-icon').textContent = p.emoji;
+  document.getElementById('pickaxe-name').textContent = p.name;
+  document.getElementById('pickaxe-name').style.color = p.color;
+  document.getElementById('pickaxe-tier').textContent = `Tier ${PICKAXES.indexOf(p)+1} — ${p.tier}`;
+}
+
+// ─────────────────────────────────────────────
+// UPGRADES
+// ─────────────────────────────────────────────
+function getUpgradeCost(upg) {
+  const lv = STATE.upgrades[upg.id] || 0;
+  return Math.floor(upg.baseCost * Math.pow(upg.costMult, lv));
+}
+
+function buyUpgrade(id) {
+  const upg = UPGRADES.find(u=>u.id===id);
+  if(!upg) return;
+  const lv = STATE.upgrades[id] || 0;
+  if(lv >= upg.maxLevel) return;
+  const cost = getUpgradeCost(upg);
+  if(STATE.coins < cost) { showNotif('¡No tienes suficientes monedas!','danger'); return; }
+  STATE.coins -= cost;
+  STATE.upgrades[id] = lv + 1;
+  upg.apply(STATE.upgrades[id]);
+  document.getElementById('coin-count').textContent = formatNum(STATE.coins);
+  showNotif(`⬆️ ${upg.name} mejorado al nivel ${STATE.upgrades[id]}!`, 'level');
+  renderUpgrades();
+  updateStatDisplay();
+}
+
+function renderUpgrades() {
+  const container = document.getElementById('upgrades-list');
+  container.innerHTML = '';
+  UPGRADES.forEach(upg => {
+    const lv = STATE.upgrades[upg.id] || 0;
+    const cost = getUpgradeCost(upg);
+    const maxed = lv >= upg.maxLevel;
+    const canAfford = STATE.coins >= cost && !maxed;
+    const btn = document.createElement('button');
+    btn.className = 'upgrade-btn' + (canAfford?' can-afford':'');
+    btn.innerHTML = `
+      <div>
+        <div class="u-name">${upg.name}</div>
+        <div class="u-level">Lv ${lv}/${upg.maxLevel}</div>
+      </div>
+      <div class="u-cost">${maxed?'MAX':'🪙'+formatNum(cost)}</div>`;
+    if(!maxed) btn.onclick = ()=>buyUpgrade(upg.id);
+    container.appendChild(btn);
+  });
+}
+
+// ─────────────────────────────────────────────
+// INVENTORY RENDERER
+// ─────────────────────────────────────────────
+const RARITY_CLASS = { common:'rarity-common', uncommon:'rarity-uncommon', rare:'rarity-rare', epic:'rarity-epic', legendary:'rarity-legendary' };
+
+function renderInventory() {
+  const grid = document.getElementById('inv-grid');
+  grid.innerHTML = '';
+  let hasItems = false;
+  MINERALS.forEach(def => {
+    const count = STATE.inventory[def.id] || 0;
+    if(count === 0) return;
+    hasItems = true;
+    const slot = document.createElement('div');
+    slot.className = `inv-slot ${RARITY_CLASS[def.rarity]||''}`;
+    const sellVal = def.baseValue * count;
+    slot.innerHTML = `<div class="mat-icon">${def.emoji}</div><div class="mat-count" style="color:${def.color}">${count}</div><div class="mat-name">${def.name}</div><div class="mat-name" style="color:var(--accent)">🪙${formatNum(sellVal)}</div>`;
+    slot.title = `${def.name} ×${count} — Vende por ${formatNum(sellVal)} monedas`;
+    grid.appendChild(slot);
+  });
+  if(!hasItems) {
+    grid.innerHTML = '<div style="grid-column:1/-1;color:var(--text-dim);font-size:12px;text-align:center;padding:16px">Inventario vacío.<br>¡Mina más minerales!</div>';
+  }
+}
+
+// ─────────────────────────────────────────────
+// ZONES
+// ─────────────────────────────────────────────
+function renderZoneButtons() {
+  const container = document.getElementById('zone-buttons');
+  container.innerHTML = '';
+  container.style.display = 'flex';
+  container.style.gap = '6px';
+  ZONES.forEach(z => {
+    const unlocked = STATE.unlockedZones.includes(z.id);
+    const btn = document.createElement('button');
+    btn.className = 'zone-btn' + (STATE.currentZone===z.id?' active':'') + (!unlocked?' locked':'');
+    btn.innerHTML = `<span class="zone-icon">${z.emoji}</span>${z.name}${!unlocked?` 🔒 ${formatNum(z.unlockCost)}🪙`:''}`;
+    btn.onclick = () => {
+      if(!unlocked) {
+        if(STATE.level < z.reqLevel) { showNotif(`Necesitas nivel ${z.reqLevel} para entrar`, 'danger'); return; }
+        if(STATE.coins < z.unlockCost) { showNotif(`Necesitas ${formatNum(z.unlockCost)} monedas`, 'danger'); return; }
+        STATE.coins -= z.unlockCost;
+        STATE.unlockedZones.push(z.id);
+        document.getElementById('coin-count').textContent = formatNum(STATE.coins);
+        showNotif(`🗺️ ¡${z.name} desbloqueada!`, 'level');
+      }
+      STATE.currentZone = z.id;
+      document.getElementById('zone-name').textContent = z.name;
+      spawnMinerals();
+      renderZoneButtons();
+      renderZoneInfo();
+    };
+    container.appendChild(btn);
+  });
+}
+
+function checkZoneUnlock() {
+  ZONES.forEach(z => {
+    if(STATE.level >= z.reqLevel && !STATE.unlockedZones.includes(z.id)) {
+      showNotif(`🔓 ¡${z.name} disponible para desbloquear!`, 'item');
+    }
+  });
+}
+
+function renderZoneInfo() {
+  const z = ZONES[STATE.currentZone];
+  const panel = document.getElementById('zone-info-panel');
+  const zoneMins = MINERALS.filter(m=>m.zones.includes(z.id));
+  panel.innerHTML = `<b style="color:var(--text)">${z.emoji} ${z.name}</b><br>${z.desc}<br><br><b style="color:var(--text)">Minerales:</b> ${zoneMins.map(m=>`${m.emoji}${m.name}`).join(', ')}`;
+}
+
+// ─────────────────────────────────────────────
+// QUESTS
+// ─────────────────────────────────────────────
+function updateQuestProgress(type, value, mineralId) {
+  QUEST_DEFS.forEach(q => {
+    if(q.type !== type) return;
+    if(type==='mineralType' && q.mineralId !== mineralId) return;
+    if(!STATE.quests[q.id]) STATE.quests[q.id] = { progress:0, done:false };
+    if(STATE.quests[q.id].done) return;
+    if(type==='playerLevel') STATE.quests[q.id].progress = value;
+    else STATE.quests[q.id].progress = (STATE.quests[q.id].progress || 0) + value;
+  });
+}
+
+function checkQuests() {
+  let changed = false;
+  QUEST_DEFS.forEach(q => {
+    const qstate = STATE.quests[q.id];
+    if(!qstate || qstate.done) return;
+    if(qstate.progress >= q.goal) {
+      qstate.done = true;
+      gainCoins(q.reward);
+      if(q.xpReward) gainXP(q.xpReward);
+      showNotif(`✅ Misión completada: ${q.title}! +${q.reward}🪙`, 'gold');
+      changed = true;
+    }
+  });
+  if(changed) renderQuests();
+}
+
+function renderQuests() {
+  const container = document.getElementById('quests-list');
+  container.innerHTML = '';
+  QUEST_DEFS.slice(0,5).forEach(q => {
+    const qstate = STATE.quests[q.id] || { progress:0, done:false };
+    const pct = Math.min(100, Math.round((qstate.progress/q.goal)*100));
+    const div = document.createElement('div');
+    div.className = 'quest-item';
+    div.style.marginBottom = '6px';
+    div.innerHTML = `
+      <div class="quest-title" style="color:${qstate.done?'var(--uncommon)':'var(--text)'}">${qstate.done?'✅':''} ${q.title}</div>
+      <div class="quest-desc">${q.desc} — +${q.reward}🪙</div>
+      <div class="quest-bar"><div class="quest-fill" style="width:${pct}%"></div></div>
+      <div style="font-size:10px;color:var(--text-dim);margin-top:2px">${Math.min(qstate.progress,q.goal)}/${q.goal}</div>`;
+    container.appendChild(div);
+  });
+}
+
+// ─────────────────────────────────────────────
+// ACHIEVEMENTS
+// ─────────────────────────────────────────────
+function checkAchievements(event, data) {
+  const earn = (id) => {
+    if(STATE.achievements[id]) return;
+    STATE.achievements[id] = true;
+    const def = ACHIEVEMENT_DEFS.find(a=>a.id===id);
+    if(def) showNotif(`🏅 Logro: ${def.emoji} ${def.name}`, 'item');
+    renderAchievements();
+  };
+
+  if(event==='mine') {
+    if(STATE.totalMined >= 1) earn('first_mine');
+    if(data && data.id==='diamond') earn('diamond');
+    if(data && (data.id==='crystal'||data.id==='void')) earn('legendary');
+  }
+  if(event==='level') {
+    if(STATE.level>=5) earn('lv5');
+    if(STATE.level>=20) earn('lv20');
+  }
+  if(event==='coins') {
+    if(STATE.coins>=1000) earn('coins1k');
+  }
+}
+
+function renderAchievements() {
+  const panel = document.getElementById('achievements-panel');
+  panel.innerHTML = '';
+  ACHIEVEMENT_DEFS.forEach(a => {
+    const earned = STATE.achievements[a.id];
+    const div = document.createElement('div');
+    div.style.cssText = `display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:12px;opacity:${earned?1:.4}`;
+    div.innerHTML = `<span style="font-size:18px">${a.emoji}</span><div><div style="font-weight:700">${a.name}</div><div style="color:var(--text-dim);font-size:10px">${a.desc}</div></div>`;
+    panel.appendChild(div);
+  });
+}
+
+// ─────────────────────────────────────────────
+// FLOATING DAMAGE NUMBERS
+// ─────────────────────────────────────────────
+function spawnDamageNumber(x, y, value, isCrit, color) {
+  const el = document.createElement('div');
+  el.className = 'dmg-float';
+  el.style.cssText = `left:${x}px;top:${y}px;color:${isCrit?'#ffd700':color};font-size:${isCrit?22:16}px;`;
+  el.textContent = (isCrit?'💥':'') + formatNum(Math.round(value));
+  document.getElementById('game-area').appendChild(el);
+  setTimeout(() => el.remove(), 1000);
+}
+
+// ─────────────────────────────────────────────
+// RENDER LOOP
+// ─────────────────────────────────────────────
+let lastTime = 0;
+function render(ts) {
+  const dt = Math.min((ts - lastTime)/1000, .1);
+  lastTime = ts;
+  ctx.clearRect(0,0,W,H);
+
+  const zone = ZONES[STATE.currentZone];
+
+  // Background grid
+  ctx.strokeStyle = 'rgba(255,255,255,.03)';
+  ctx.lineWidth = 1;
+  for(let gx=0;gx<W;gx+=60) { ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,H); ctx.stroke(); }
+  for(let gy=0;gy<H;gy+=60) { ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(W,gy); ctx.stroke(); }
+
+  // Update & draw minerals
+  minerals.forEach(min => {
+    // Decay shake
+    min.shakeX *= .8;
+    min.shakeY *= .8;
+    if(min.dying) { min.alpha = Math.max(0, min.alpha - dt*4); }
+    else { min.alpha = Math.min(1, min.alpha + dt*2); }
+
+    const x = min.x + min.shakeX;
+    const y = min.y + min.shakeY;
+    ctx.save();
+    ctx.globalAlpha = min.alpha;
+    ctx.translate(x, y);
+
+    // Shadow glow
+    ctx.shadowColor = min.def.color;
+    ctx.shadowBlur = 12 + (1-(min.hp/min.maxHp))*8;
+
+    // Draw hexagon shape for minerals
+    drawHex(ctx, 0, 0, min.r, min.def.color);
+
+    // Emoji
+    ctx.shadowBlur = 0;
+    ctx.font = `${min.r*1.1}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(min.def.emoji, 0, 1);
+
+    // HP bar
+    if(min.hp < min.maxHp) {
+      const bw = min.r*1.8;
+      ctx.fillStyle = 'rgba(0,0,0,.6)';
+      ctx.fillRect(-bw/2, min.r+4, bw, 4);
+      ctx.fillStyle = min.def.color;
+      ctx.fillRect(-bw/2, min.r+4, bw*(min.hp/min.maxHp), 4);
+    }
+
+    ctx.restore();
+  });
+
+  // Update & draw monsters
+  monsters.forEach(mon => {
+    mon.shakeX *= .8;
+    mon.shakeY *= .8;
+
+    // Patrol AI
+    mon.x += Math.cos(mon.dir)*mon.speed;
+    mon.y += Math.sin(mon.dir)*mon.speed;
+    if(mon.x<mon.r||mon.x>W-mon.r) mon.dir = Math.PI - mon.dir;
+    if(mon.y<mon.r||mon.y>H-mon.r) mon.dir = -mon.dir;
+
+    const x = mon.x + mon.shakeX;
+    const y = mon.y + mon.shakeY;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.shadowColor = '#e74c3c';
+    ctx.shadowBlur = 10;
+    // Draw monster circle
+    ctx.beginPath();
+    ctx.arc(0, 0, mon.r, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(50,10,10,.7)';
+    ctx.fill();
+    ctx.strokeStyle = '#e74c3c';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.font = `${mon.r*1.2}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(mon.def.emoji, 0, 1);
+    ctx.restore();
+
+    // HP bar above monster
+    const bw = mon.r*2.2;
+    ctx.fillStyle = 'rgba(0,0,0,.7)';
+    ctx.fillRect(mon.x-bw/2, mon.y-mon.r-12, bw, 6);
+    ctx.fillStyle = `hsl(${120*(mon.hp/mon.maxHp)},80%,45%)`;
+    ctx.fillRect(mon.x-bw/2, mon.y-mon.r-12, bw*(mon.hp/mon.maxHp), 6);
+
+    // Monster label
+    ctx.fillStyle = 'rgba(255,100,100,.9)';
+    ctx.font = '10px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText(mon.def.name, mon.x, mon.y+mon.r+14);
+  });
+
+  // Update particles
+  for(let i=particles.length-1;i>=0;i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.08;
+    p.alpha -= p.decay;
+    if(p.alpha <= 0) { particles.splice(i,1); continue; }
+    ctx.save();
+    ctx.globalAlpha = p.alpha;
+    ctx.fillStyle = p.color;
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 4;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  requestAnimationFrame(render);
+}
+
+function drawHex(ctx, cx, cy, r, color) {
+  ctx.beginPath();
+  for(let i=0;i<6;i++) {
+    const a = Math.PI/3*i - Math.PI/6;
+    const x = cx + r*Math.cos(a);
+    const y = cy + r*Math.sin(a);
+    i===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = color + '33';
+  ctx.fill();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+// ─────────────────────────────────────────────
+// IDLE SYSTEM
+// ─────────────────────────────────────────────
+function checkIdleBonus() {
+  const now = Date.now();
+  const elapsed = (now - STATE.lastSeen) / 1000; // seconds
+  STATE.lastSeen = now;
+  if(elapsed > 60) { // More than 1 minute away
+    const idleRate = 0.5 + STATE.level * 0.1; // coins per second idle
+    const earned = Math.floor(elapsed * idleRate);
+    if(earned > 0) showIdlePopup(earned, Math.floor(elapsed/60));
+  }
+}
+
+function showIdlePopup(coins, minutes) {
+  const overlay = document.createElement('div');
+  overlay.className = 'idle-popup';
+  overlay.innerHTML = `
+    <div class="idle-card">
+      <div style="font-size:40px">⏰</div>
+      <h2>¡Bienvenido de vuelta!</h2>
+      <p>Tus mineros trabajaron mientras estabas ausente (${minutes} min)</p>
+      <div class="idle-amount">+${formatNum(coins)} 🪙</div>
+      <button class="idle-collect-btn" onclick="collectIdle(${coins},this.parentElement.parentElement)">¡Recoger!</button>
+    </div>`;
+  document.body.appendChild(overlay);
+}
+
+function collectIdle(coins, overlay) {
+  gainCoins(coins);
+  overlay.remove();
+  showNotif(`⏰ Recogiste ${formatNum(coins)} monedas idle!`, 'gold');
+}
+
+// ─────────────────────────────────────────────
+// UI HELPERS
+// ─────────────────────────────────────────────
+function updateStatusBars() {
+  const hp = STATE.hp, maxHp = STATE.maxHp;
+  const xp = STATE.xp, xpNext = STATE.xpToNext;
+  document.getElementById('hp-bar').style.width = `${(hp/maxHp)*100}%`;
+  document.getElementById('xp-bar').style.width = `${(xp/xpNext)*100}%`;
+  document.getElementById('hp-text').textContent = `${hp}/${maxHp}`;
+  document.getElementById('xp-text').textContent = `${formatNum(xp)}/${formatNum(xpNext)}`;
+}
+
+function updateStatDisplay() {
+  document.getElementById('stat-damage').textContent = PLAYER.damage;
+  document.getElementById('stat-speed').textContent = PLAYER.speed.toFixed(1)+'x';
+  document.getElementById('stat-crit').textContent = Math.round(PLAYER.critChance*100)+'%';
+  document.getElementById('stat-area').textContent = PLAYER.area;
+  document.getElementById('stat-mined').textContent = formatNum(STATE.totalMined);
+  document.getElementById('player-level').textContent = STATE.level;
+}
+
+function updateUI() {
+  updateStatusBars();
+  updateStatDisplay();
+  document.getElementById('stat-coins').textContent = formatNum(STATE.coins);
+  document.getElementById('coin-count').textContent = formatNum(STATE.coins);
+  renderUpgrades();
+  renderQuests();
+  checkQuests();
+}
+
+function showNotif(msg, type='gold') {
+  const container = document.getElementById('notif-container');
+  const el = document.createElement('div');
+  el.className = `notif ${type}`;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+function formatNum(n) {
+  if(n >= 1000000) return (n/1000000).toFixed(1)+'M';
+  if(n >= 10000) return (n/1000).toFixed(1)+'K';
+  return Math.round(n).toLocaleString();
+}
+
+// ─────────────────────────────────────────────
+// SAVE / LOAD (localStorage)
+// ─────────────────────────────────────────────
+function saveGame() {
+  try {
+    localStorage.setItem('mwl_save', JSON.stringify({ STATE, PLAYER: { ...PLAYER } }));
+  } catch(e) {}
+}
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem('mwl_save');
+    if(!raw) return;
+    const save = JSON.parse(raw);
+    Object.assign(STATE, save.STATE);
+    Object.assign(PLAYER, save.PLAYER);
+    // Re-apply all upgrades
+    UPGRADES.forEach(upg => {
+      const lv = STATE.upgrades[upg.id] || 0;
+      if(lv > 0) upg.apply(lv);
+    });
+  } catch(e) { console.log('Save load error:', e); }
+}
+
+// ─────────────────────────────────────────────
+// AUTO SYSTEMS
+// ─────────────────────────────────────────────
+
+// Auto-save every 01s
+setInterval(() => saveGame(), 30000);
+
+// HP Regen
+setInterval(() => {
+  if(STATE.hp < STATE.maxHp) {
+    STATE.hp = Math.min(STATE.maxHp, STATE.hp + 2);
+    updateStatusBars();
+  }
+}, 3000);
+
+// Periodic reward every 3 minutes
+setInterval(() => {
+  const bonus = 10 + STATE.level * 5;
+  gainCoins(bonus);
+  showNotif(`🎁 Recompensa diaria: +${bonus} monedas!`, 'gold');
+  updateUI();
+}, 180000);
+
+// Update upgrades affordability indicator every 2s
+setInterval(() => renderUpgrades(), 2000);
+
+// ─────────────────────────────────────────────
+// TUTORIAL
+// ─────────────────────────────────────────────
+function closeTutorial() {
+  document.getElementById('tutorial').remove();
+  STATE.tutorialDone = true;
+  showNotif('¡Haz clic en los minerales para minarlos!', 'item');
+  setTimeout(()=>showNotif('💡 Mejora tu pico con las monedas ganadas', 'level'), 4000);
+}
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+function init() {
+  loadGame();
+  checkIdleBonus();
+
+  // Initial UI render
+  renderUpgrades();
+  renderInventory();
+  renderZoneButtons();
+  renderZoneInfo();
+  renderQuests();
+  renderAchievements();
+  updatePickaxeDisplay();
+  updateUI();
+
+  // Start canvas
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  requestAnimationFrame(render);
+
+  // Welcome if returning player
+  if(STATE.tutorialDone && STATE.level > 1) {
+    showNotif(`¡Bienvenido de vuelta! Nivel ${STATE.level}`, 'level');
+  }
+
+  // Init quest state
+  if(Object.keys(STATE.quests).length === 0) {
+    QUEST_DEFS.forEach(q => { STATE.quests[q.id] = { progress:0, done:false }; });
+  }
+}
+
+init();
+</script>
+</body>
+</html>
